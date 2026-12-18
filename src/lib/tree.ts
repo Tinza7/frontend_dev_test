@@ -98,7 +98,7 @@ export function canMoveBlock(
     if (!parent || parent.type !== 'toggle') {
       return { ok: false, reason: 'วางซ้อนได้เฉพาะใน Toggle เท่านั้น' };
     }
-    if (targetParentId === blockId || isDescendant(blocks, blockId, targetParentId)) {
+    if (isDescendant(blocks, blockId, targetParentId)) {
       return { ok: false, reason: 'ห้ามวาง Toggle ไว้ใน Block ลูกของตัวเอง' };
     }
   }
@@ -124,21 +124,23 @@ function reindexSiblings(
   );
 }
 
-export function insertBlock(
-  blocks: Block[],
-  newBlock: Block,
-  afterId: string | null
-): Block[] {
-  const siblings = blocks
-    .filter((b) => b.parent_id === newBlock.parent_id)
+function siblingIds(blocks: Block[], parentId: string | null): string[] {
+  return blocks
+    .filter((b) => b.parent_id === parentId)
     .sort((a, b) => a.position - b.position)
     .map((b) => b.id);
+}
 
-  const insertIdx = afterId ? siblings.indexOf(afterId) + 1 : siblings.length;
-  const nextIdx = insertIdx > 0 || afterId === null ? insertIdx : siblings.length;
-  siblings.splice(afterId && siblings.includes(afterId) ? nextIdx : siblings.length, 0, newBlock.id);
+// null → ต้นรายการ, หา afterId ไม่เจอ → ท้ายรายการ, เจอ → ต่อจากตัวนั้น
+function insertAfter(ids: string[], id: string, afterId: string | null): string[] {
+  const afterIdx = afterId === null ? -1 : ids.indexOf(afterId);
+  const at = afterId !== null && afterIdx === -1 ? ids.length : afterIdx + 1;
+  return [...ids.slice(0, at), id, ...ids.slice(at)];
+}
 
-  return reindexSiblings([...blocks, newBlock], newBlock.parent_id, siblings);
+export function insertBlock(blocks: Block[], newBlock: Block, afterId: string | null): Block[] {
+  const ids = insertAfter(siblingIds(blocks, newBlock.parent_id), newBlock.id, afterId);
+  return reindexSiblings([...blocks, newBlock], newBlock.parent_id, ids);
 }
 
 export function moveBlock(
@@ -147,22 +149,16 @@ export function moveBlock(
   targetParentId: string | null,
   afterId: string | null
 ): Block[] {
-  const check = canMoveBlock(blocks, blockId, targetParentId);
-  if (!check.ok) return blocks;
+  const moving = blocks.find((b) => b.id === blockId);
+  if (!moving || afterId === blockId || !canMoveBlock(blocks, blockId, targetParentId).ok) return blocks;
 
-  const updated = blocks.map((b) =>
-    b.id === blockId ? { ...b, parent_id: targetParentId } : b
-  );
-  const siblings = updated
-    .filter((b) => b.parent_id === targetParentId && b.id !== blockId)
-    .sort((a, b) => a.position - b.position)
-    .map((b) => b.id);
+  const moved = blocks.map((b) => (b.id === blockId ? { ...b, parent_id: targetParentId } : b));
+  const others = siblingIds(moved.filter((b) => b.id !== blockId), targetParentId);
+  const placed = reindexSiblings(moved, targetParentId, insertAfter(others, blockId, afterId));
 
-  const afterIdx = afterId ? siblings.indexOf(afterId) : -1;
-  const insertIdx = afterId === null ? 0 : afterIdx >= 0 ? afterIdx + 1 : siblings.length;
-  siblings.splice(insertIdx, 0, blockId);
-
-  return reindexSiblings(updated, targetParentId, siblings);
+  // ย้ายข้าม parent: จัดลำดับพี่น้องที่เหลือของ parent เดิมให้ต่อเนื่อง
+  if (moving.parent_id === targetParentId) return placed;
+  return reindexSiblings(placed, moving.parent_id, siblingIds(placed, moving.parent_id));
 }
 
 export function deleteBlockSubtree(blocks: Block[], blockId: string): Block[] {
