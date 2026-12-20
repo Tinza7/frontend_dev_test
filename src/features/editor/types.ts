@@ -3,7 +3,7 @@ import type { BlockContent, BlockTreeNode, BlockType } from '../../types';
 export interface EditorApi {
     readOnly: boolean;
     updateContent: (node: BlockTreeNode, changes: Partial<BlockContent>) => void;
-    addBlock: (type: BlockType, parentId: string | null, afterId: string | null) => void;
+    addBlock: (type: BlockType, parentId: string | null, afterId: string | null, focus?: boolean) => void;
     replaceBlock: (node: BlockTreeNode, type: BlockType) => void;
     removeBlock: (id: string) => void;
 }

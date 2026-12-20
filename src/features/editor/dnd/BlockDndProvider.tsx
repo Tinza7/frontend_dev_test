@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     DndContext,
     PointerSensor,
@@ -31,6 +31,8 @@ interface Props {
 }
 
 export function BlockDndProvider({ blocks, onMove, children }: Props) {
+    const blocksRef = useRef(blocks);
+    blocksRef.current = blocks; // อ่านค่าล่าสุดโดยไม่ทำให้ context เปลี่ยนทุกครั้งที่พิมพ์
     const [activeId, setActiveId] = useState<string | null>(null);
     const [hint, setHint] = useState('');
     // ลากเกิน 5px ถึงเริ่ม เพื่อให้ปุ่มบนที่จับยังคลิกได้ตามปกติ
@@ -39,9 +41,9 @@ export function BlockDndProvider({ blocks, onMove, children }: Props) {
     const state = useMemo<DragState>(
         () => ({
             activeId,
-            verdictFor: (parentId) => (activeId ? canMoveBlock(blocks, activeId, parentId) : null),
+            verdictFor: (parentId) => (activeId ? canMoveBlock(blocksRef.current, activeId, parentId) : null),
         }),
-        [activeId, blocks]
+        [activeId]
     );
 
     const finish = () => {

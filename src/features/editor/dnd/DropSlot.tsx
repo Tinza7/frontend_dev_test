@@ -1,7 +1,8 @@
 import { useDroppable } from '@dnd-kit/core';
 import { useDragState, type SlotData } from './BlockDndProvider';
+import { memo } from 'react';
 
-export function DropSlot({ parentId, afterId }: SlotData) {
+export const DropSlot = memo(function DropSlot({ parentId, afterId }: SlotData) {
     const { activeId, verdictFor } = useDragState();
     const data: SlotData = { parentId, afterId };
     const { setNodeRef, isOver } = useDroppable({ id: `slot:${parentId}:${afterId}`, data });
@@ -21,4 +22,4 @@ export function DropSlot({ parentId, afterId }: SlotData) {
             }}
         />
     );
-}
+});

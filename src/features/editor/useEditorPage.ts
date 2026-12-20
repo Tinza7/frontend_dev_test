@@ -4,7 +4,9 @@ import { apiFetch } from '../../api/client';
 import { buildBlockTree, flattenBlockTree, moveBlock, patchBlockInTree } from '../../lib/tree';
 import type { Block, BlockTreeNode, BlockType, PageDetailResponse } from '../../types';
 import { DEFAULT_CONTENT } from './blockTypes';
+import { focusBlock } from './focusBlock';
 import { useAutosave } from './useAutosave';
+import { useEditorHistory } from './useEditorHistory';
 
 export function useEditorPage(pageId: string) {
     const queryClient = useQueryClient();
@@ -33,17 +35,20 @@ export function useEditorPage(pageId: string) {
 
     // ----- เพิ่ม block -----
     const add = useMutation({
-        mutationFn: (v: { type: BlockType; parent_id: string | null; after_id: string | null }) =>
+        mutationFn: ({ focus: _, ...v }: { type: BlockType; parent_id: string | null; after_id: string | null; focus?: boolean }) =>
             apiFetch<{ block: Block }>(`/api/pages/${pageId}/blocks`, {
                 method: 'POST',
                 body: JSON.stringify({ ...v, content: DEFAULT_CONTENT[v.type] }),
             }),
-        onSuccess: refresh,
+        onSuccess: async ({ block }, variables) => {
+            await refresh();
+            if (variables.focus) focusBlock(block.id); // เพิ่มด้วยคีย์บอร์ด → พิมพ์ต่อได้เลย
+        },
     });
 
     const addBlock = useCallback(
-        (type: BlockType, parentId: string | null, afterId: string | null) =>
-            add.mutate({ type, parent_id: parentId, after_id: afterId }),
+        (type: BlockType, parentId: string | null, afterId: string | null, focus = false) =>
+            add.mutate({ type, parent_id: parentId, after_id: afterId, focus }),
         [add.mutate]
     );
 
@@ -99,12 +104,21 @@ export function useEditorPage(pageId: string) {
         [move.mutate]
     );
 
+    // ประวัติ Undo/Redo ครอบการแก้ไขและการย้าย
+    const history = useEditorHistory({
+        getBlocks: () => flattenBlockTree(queryClient.getQueryData<PageDetailResponse>(key)?.blocks ?? []),
+        queue: autosave.queue,
+        move: moveTo,
+    });
+
     return {
         ...query,
-        updateContent: autosave.queue,
+        updateContent: history.updateContent,
         addBlock,
         replaceBlock,
-        moveTo,
+        moveTo: history.moveTo,
+        undo: history.undo,
+        redo: history.redo,
         deleteNow,
         saveError: add.error ?? move.error,
         saveStatus: autosave.status,

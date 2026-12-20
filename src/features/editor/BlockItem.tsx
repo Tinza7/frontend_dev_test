@@ -22,7 +22,7 @@ const RENDERERS: Record<BlockType, ComponentType<BlockProps>> = {
 export const BlockItem = memo(function BlockItem({ node, api, depth }: BlockProps) {
     const Renderer = RENDERERS[node.type];
     return (
-        <div style={{ display: 'flex', gap: 4, margin: '4px 0', alignItems: 'flex-start' }}>
+        <div data-block-id={node.id} style={{ display: 'flex', gap: 4, margin: '4px 0', alignItems: 'flex-start' }}>
             {!api.readOnly && (
                 <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
                     <DragHandle id={node.id} />

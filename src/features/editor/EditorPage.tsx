@@ -8,6 +8,7 @@ import { BlockDndProvider } from './dnd/BlockDndProvider';
 import { SaveStatusBar } from './SaveStatusBar';
 import type { EditorApi } from './types';
 import { useEditorPage } from './useEditorPage';
+import { useEditorShortcuts } from './useEditorShortcuts';
 import { useUndoableDelete } from './useUndoableDelete';
 
 export function EditorPage() {
@@ -15,10 +16,10 @@ export function EditorPage() {
     const { user } = useAuth();
     const {
         data, isPending, isError, error,
-        updateContent, addBlock, replaceBlock, moveTo, deleteNow,
+        updateContent, addBlock, replaceBlock, moveTo, undo: undoEdit, redo: redoEdit, deleteNow,
         saveError, saveStatus, saveErrorMessage, conflicts, retrySave, resolveConflict,
     } = useEditorPage(pageId);
-    const { hidden, canUndo, remove, undo, error: deleteError } = useUndoableDelete(deleteNow);
+    const { hidden, canUndo, remove, undo: undoDelete, error: deleteError } = useUndoableDelete(deleteNow);
 
     const readOnly = !canEdit(user, data?.page);
     const api = useMemo<EditorApi>(
@@ -27,6 +28,16 @@ export function EditorPage() {
     );
     const blocks = useMemo(() => (data ? omitBlocks(data.blocks, hidden) : []), [data, hidden]);
     const flatBlocks = useMemo(() => (data ? flattenBlockTree(data.blocks) : []), [data]);
+
+    // ต้องเรียกก่อน return ด้านล่าง (กฎของ hooks)
+    useEditorShortcuts({
+        enabled: !readOnly,
+        blocks: flatBlocks,
+        addBlock,
+        moveTo,
+        undo: () => (canUndo ? undoDelete() : undoEdit()), // Ctrl+Z: เลิกลบก่อน ถ้าไม่มีให้เลิกการแก้ไขล่าสุด
+        redo: redoEdit,
+    });
 
     if (isPending) return <p style={{ padding: '2rem' }}>กำลังโหลด...</p>;
     if (isError) {
@@ -55,6 +66,13 @@ export function EditorPage() {
                     onResolve={resolveConflict}
                 />
             )}
+            {!readOnly && (
+                <p>
+                    <small style={{ color: 'gray' }}>
+                        ปุ่มลัด: Enter เพิ่ม Block · Shift+Enter ขึ้นบรรทัดใหม่ · Alt+↑/↓ ย้าย · Ctrl+Z / Ctrl+Shift+Z เลิกทำ/ทำซ้ำ
+                    </small>
+                </p>
+            )}
             {problem && <p role="alert" style={{ color: 'crimson' }}>เกิดข้อผิดพลาด: {problem}</p>}
 
             <BlockDndProvider blocks={flatBlocks} onMove={moveTo}>
@@ -69,7 +87,7 @@ export function EditorPage() {
                         background: '#333', color: '#fff', padding: '8px 16px', borderRadius: 8,
                     }}
                 >
-                    ลบ Block แล้ว <button onClick={undo}>เลิกทำ</button>
+                    ลบ Block แล้ว <button onClick={undoDelete}>เลิกทำ</button>
                 </div>
             )}
         </main>
