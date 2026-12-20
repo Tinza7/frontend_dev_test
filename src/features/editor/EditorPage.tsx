@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { canEdit } from '../../lib/permissions';
-import { omitBlocks } from '../../lib/tree';
+import { flattenBlockTree, omitBlocks } from '../../lib/tree';
 import { useAuth } from '../auth/AuthContext';
 import { BlockList } from './BlockList';
+import { BlockDndProvider } from './dnd/BlockDndProvider';
 import type { EditorApi } from './types';
 import { useEditorPage } from './useEditorPage';
 import { useUndoableDelete } from './useUndoableDelete';
@@ -11,7 +12,7 @@ import { useUndoableDelete } from './useUndoableDelete';
 export function EditorPage() {
     const { pageId = '' } = useParams();
     const { user } = useAuth();
-    const { data, isPending, isError, error, updateContent, addBlock, replaceBlock, deleteNow, saveError } =
+    const { data, isPending, isError, error, updateContent, addBlock, replaceBlock, moveTo, deleteNow, saveError } =
         useEditorPage(pageId);
     const { hidden, canUndo, remove, undo, error: deleteError } = useUndoableDelete(deleteNow);
 
@@ -21,6 +22,7 @@ export function EditorPage() {
         [readOnly, updateContent, addBlock, replaceBlock, remove]
     );
     const blocks = useMemo(() => (data ? omitBlocks(data.blocks, hidden) : []), [data, hidden]);
+    const flatBlocks = useMemo(() => (data ? flattenBlockTree(data.blocks) : []), [data]);
 
     if (isPending) return <p style={{ padding: '2rem' }}>กำลังโหลด...</p>;
     if (isError) {
@@ -41,7 +43,9 @@ export function EditorPage() {
             {readOnly && <p><small>โหมดอ่านอย่างเดียว</small></p>}
             {problem && <p role="alert" style={{ color: 'crimson' }}>เกิดข้อผิดพลาด: {problem}</p>}
 
-            <BlockList nodes={blocks} api={api} parentId={null} depth={1} />
+            <BlockDndProvider blocks={flatBlocks} onMove={moveTo}>
+                <BlockList nodes={blocks} api={api} parentId={null} depth={1} />
+            </BlockDndProvider>
 
             {canUndo && (
                 <div
