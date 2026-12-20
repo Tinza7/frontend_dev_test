@@ -11,7 +11,7 @@ export function PostBlock({ node, api }: BlockProps) {
                 value={node.content.text}
                 readOnly={api.readOnly}
                 placeholder="เขียนโพสต์..."
-                onCommit={(text) => api.updateContent(node, { text })}
+                onChange={(text) => api.updateContent(node, { text })}
             />
         </div>
     );

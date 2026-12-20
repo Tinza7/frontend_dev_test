@@ -2,47 +2,33 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/client';
 import { buildBlockTree, flattenBlockTree, moveBlock, patchBlockInTree } from '../../lib/tree';
-import type { Block, BlockContent, BlockTreeNode, BlockType, PageDetailResponse } from '../../types';
+import type { Block, BlockTreeNode, BlockType, PageDetailResponse } from '../../types';
 import { DEFAULT_CONTENT } from './blockTypes';
+import { useAutosave } from './useAutosave';
 
 export function useEditorPage(pageId: string) {
     const queryClient = useQueryClient();
     const key = ['editor', pageId];
-
-    const query = useQuery({
-        queryKey: key,
-        queryFn: () => apiFetch<PageDetailResponse>(`/api/pages/${pageId}`),
-    });
-
-    const refresh = useCallback(
-        () => queryClient.invalidateQueries({ queryKey: ['editor', pageId] }),
-        [queryClient, pageId]
-    );
 
     const patchCache = (id: string, patch: Partial<BlockTreeNode>) =>
         queryClient.setQueryData<PageDetailResponse>(key, (old) =>
             old && { ...old, blocks: patchBlockInTree(old.blocks, id, patch) }
         );
 
-    // ----- แก้เนื้อหา -----
-    const save = useMutation({
-        mutationFn: (v: { id: string; content: BlockContent; version: number }) =>
-            apiFetch<{ block: Block }>(`/api/blocks/${v.id}`, {
-                method: 'PATCH',
-                body: JSON.stringify({ content: v.content, version: v.version }),
-            }),
-        onMutate: ({ id, content }) => {
-            patchCache(id, { content });
-        },
-        onSuccess: ({ block }) => {
-            patchCache(block.id, { version: block.version });
+    const autosave = useAutosave(patchCache);
+
+    const query = useQuery({
+        queryKey: key,
+        refetchOnWindowFocus: false, // ไม่โหลดทับระหว่างแก้ไข ถ้าชนกันให้ระบบ 409 จัดการ
+        queryFn: async () => {
+            const res = await apiFetch<PageDetailResponse>(`/api/pages/${pageId}`);
+            return { ...res, blocks: autosave.restoreUnsaved(res.blocks) };
         },
     });
 
-    const updateContent = useCallback(
-        (node: BlockTreeNode, changes: Partial<BlockContent>) =>
-            save.mutate({ id: node.id, content: { ...node.content, ...changes }, version: node.version }),
-        [save.mutate]
+    const refresh = useCallback(
+        () => queryClient.invalidateQueries({ queryKey: ['editor', pageId] }),
+        [queryClient, pageId]
     );
 
     // ----- เพิ่ม block -----
@@ -61,7 +47,7 @@ export function useEditorPage(pageId: string) {
         [add.mutate]
     );
 
-    // ----- ลบ block (ใช้ร่วมกับ useUndoableDelete) -----
+    // ----- ลบ block -----
     const deleteNow = useCallback(
         async (id: string) => {
             await apiFetch(`/api/blocks/${id}`, { method: 'DELETE' });
@@ -90,7 +76,6 @@ export function useEditorPage(pageId: string) {
                 method: 'POST',
                 body: JSON.stringify({ parent_id: v.parentId, after_id: v.afterId, version: v.block.version }),
             }),
-        // ย้ายบนหน้าจอทันที (ใช้ฟังก์ชันชุดเดียวกับ server) แล้วใช้ผลจริงจาก server ทับทีหลัง
         onMutate: ({ block, parentId, afterId }) => {
             queryClient.setQueryData<PageDetailResponse>(key, (old) => {
                 if (!old) return old;
@@ -101,9 +86,12 @@ export function useEditorPage(pageId: string) {
             });
         },
         onSuccess: ({ blocks }) => {
-            queryClient.setQueryData<PageDetailResponse>(key, (old) => old && { ...old, blocks });
+            queryClient.setQueryData<PageDetailResponse>(
+                key,
+                (old) => old && { ...old, blocks: autosave.restoreUnsaved(blocks) }
+            );
         },
-        onError: refresh, // ล้มเหลว (เช่น 409) → โหลดข้อมูลจริงมาแทน
+        onError: refresh,
     });
 
     const moveTo = useCallback(
@@ -113,13 +101,16 @@ export function useEditorPage(pageId: string) {
 
     return {
         ...query,
-        updateContent,
+        updateContent: autosave.queue,
         addBlock,
         replaceBlock,
         moveTo,
         deleteNow,
-        saveError: save.error ?? add.error ?? move.error,
+        saveError: add.error ?? move.error,
+        saveStatus: autosave.status,
+        saveErrorMessage: autosave.errorMessage,
+        conflicts: autosave.conflicts,
+        retrySave: autosave.retry,
+        resolveConflict: autosave.resolve,
     };
-
-
 }

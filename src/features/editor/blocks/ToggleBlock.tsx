@@ -16,7 +16,7 @@ export function ToggleBlock({ node, api, depth }: BlockProps) {
                     readOnly={api.readOnly}
                     placeholder="หัวข้อ Toggle"
                     style={{ fontWeight: 600 }}
-                    onCommit={(text) => api.updateContent(node, { text })}
+                    onChange={(text) => api.updateContent(node, { text })}
                 />
             </div>
             {open && (

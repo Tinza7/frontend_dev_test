@@ -5,6 +5,7 @@ import { flattenBlockTree, omitBlocks } from '../../lib/tree';
 import { useAuth } from '../auth/AuthContext';
 import { BlockList } from './BlockList';
 import { BlockDndProvider } from './dnd/BlockDndProvider';
+import { SaveStatusBar } from './SaveStatusBar';
 import type { EditorApi } from './types';
 import { useEditorPage } from './useEditorPage';
 import { useUndoableDelete } from './useUndoableDelete';
@@ -12,8 +13,11 @@ import { useUndoableDelete } from './useUndoableDelete';
 export function EditorPage() {
     const { pageId = '' } = useParams();
     const { user } = useAuth();
-    const { data, isPending, isError, error, updateContent, addBlock, replaceBlock, moveTo, deleteNow, saveError } =
-        useEditorPage(pageId);
+    const {
+        data, isPending, isError, error,
+        updateContent, addBlock, replaceBlock, moveTo, deleteNow,
+        saveError, saveStatus, saveErrorMessage, conflicts, retrySave, resolveConflict,
+    } = useEditorPage(pageId);
     const { hidden, canUndo, remove, undo, error: deleteError } = useUndoableDelete(deleteNow);
 
     const readOnly = !canEdit(user, data?.page);
@@ -40,7 +44,17 @@ export function EditorPage() {
         <main style={{ maxWidth: 760, margin: '2rem auto', padding: '0 1rem' }}>
             <Link to="/">← กลับ</Link>
             <h1>{data.page.title}</h1>
-            {readOnly && <p><small>โหมดอ่านอย่างเดียว</small></p>}
+            {readOnly ? (
+                <p><small>โหมดอ่านอย่างเดียว</small></p>
+            ) : (
+                <SaveStatusBar
+                    status={saveStatus}
+                    errorMessage={saveErrorMessage}
+                    conflicts={conflicts}
+                    onRetry={retrySave}
+                    onResolve={resolveConflict}
+                />
+            )}
             {problem && <p role="alert" style={{ color: 'crimson' }}>เกิดข้อผิดพลาด: {problem}</p>}
 
             <BlockDndProvider blocks={flatBlocks} onMove={moveTo}>

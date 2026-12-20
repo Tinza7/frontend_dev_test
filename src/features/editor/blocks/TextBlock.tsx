@@ -11,8 +11,10 @@ export function TextBlock({ node, api }: BlockProps) {
                 value={node.content.text}
                 readOnly={api.readOnly}
                 placeholder="พิมพ์ข้อความ หรือพิมพ์ / เพื่อเลือกชนิด"
-                onDraftChange={(draft) => setSlashOpen(draft === '/')}
-                onCommit={(text) => api.updateContent(node, { text })}
+                onChange={(text) => {
+                    setSlashOpen(text === '/');
+                    api.updateContent(node, { text });
+                }}
             />
             {slashOpen && <TypeMenu onPick={(type) => api.replaceBlock(node, type)} />}
         </>

@@ -12,7 +12,7 @@ export function HeadingBlock({ node, api }: BlockProps) {
                 readOnly={api.readOnly}
                 placeholder="หัวข้อ"
                 style={{ fontSize: SIZES[level], fontWeight: 700 }}
-                onCommit={(text) => api.updateContent(node, { text })}
+                onChange={(text) => api.updateContent(node, { text })}
             />
             {!api.readOnly && (
                 <select

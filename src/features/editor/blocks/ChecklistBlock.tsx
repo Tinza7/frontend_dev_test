@@ -17,7 +17,7 @@ export function ChecklistBlock({ node, api }: BlockProps) {
                 readOnly={api.readOnly}
                 placeholder="รายการ"
                 style={{ textDecoration: checked ? 'line-through' : 'none', opacity: checked ? 0.6 : 1 }}
-                onCommit={(text) => api.updateContent(node, { text })}
+                onChange={(text) => api.updateContent(node, { text })}
             />
         </div>
     );

@@ -56,7 +56,7 @@ export function ImageBlock({ node, api }: BlockProps) {
                 value={caption}
                 readOnly={api.readOnly}
                 placeholder="คำบรรยายภาพ"
-                onCommit={(text) => api.updateContent(node, { caption: text })}
+                onChange={(text) => api.updateContent(node, { caption: text })}
             />
         </figure>
     );
