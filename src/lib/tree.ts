@@ -111,6 +111,19 @@ export function canMoveBlock(
   return { ok: true };
 }
 
+export function patchBlockInTree(
+  nodes: BlockTreeNode[],
+  id: string,
+  patch: Partial<BlockTreeNode>
+): BlockTreeNode[] {
+  return nodes.map((node) => {
+    if (node.id === id) return { ...node, ...patch };
+    const children = patchBlockInTree(node.children, id, patch);
+    const changed = children.some((child, i) => child !== node.children[i]);
+    return changed ? { ...node, children } : node;
+  });
+}
+
 function reindexSiblings(
   blocks: Block[],
   parentId: string | null,
@@ -164,4 +177,16 @@ export function moveBlock(
 export function deleteBlockSubtree(blocks: Block[], blockId: string): Block[] {
   const toRemove = new Set(collectDescendantIds(blocks, blockId));
   return blocks.filter((b) => !toRemove.has(b.id));
+}
+
+// ตัด block (พร้อมลูก) ออกจาก tree โดย node ที่ไม่เกี่ยวข้องยังเป็น reference เดิม
+export function omitBlocks(nodes: BlockTreeNode[], ids: string[]): BlockTreeNode[] {
+  if (ids.length === 0) return nodes;
+  return nodes
+    .filter((node) => !ids.includes(node.id))
+    .map((node) => {
+      const children = omitBlocks(node.children, ids);
+      const same = children.length === node.children.length && children.every((c, i) => c === node.children[i]);
+      return same ? node : { ...node, children };
+    });
 }

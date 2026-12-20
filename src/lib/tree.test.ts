@@ -7,6 +7,8 @@ import {
     getNodeDepth,
     insertBlock,
     moveBlock,
+    patchBlockInTree,
+    omitBlocks,
 } from './tree';
 
 const block = (id: string, parent_id: string | null = null, position = 0, type: BlockType = 'text'): Block => ({
@@ -155,5 +157,41 @@ describe('deleteBlockSubtree', () => {
 
     it('does nothing for an unknown id', () => {
         expect(deleteBlockSubtree(base(), 'ghost')).toHaveLength(4);
+    });
+});
+
+describe('patchBlockInTree', () => {
+    const tree = () => buildBlockTree(base());
+
+    it('patches only the target block', () => {
+        const result = patchBlockInTree(tree(), 'c', { version: 9 });
+        expect(result[2].children[0].version).toBe(9);
+    });
+
+    it('keeps the same reference for untouched nodes', () => {
+        const before = tree();
+        const after = patchBlockInTree(before, 'c', { version: 9 });
+        expect(after[0]).toBe(before[0]);
+        expect(after[2]).not.toBe(before[2]);
+    });
+});
+
+describe('omitBlocks', () => {
+    const tree = () => buildBlockTree(base());
+
+    it('returns the same array when nothing is hidden', () => {
+        const t = tree();
+        expect(omitBlocks(t, [])).toBe(t);
+    });
+
+    it('removes a block together with its subtree', () => {
+        expect(omitBlocks(tree(), ['t']).map((n) => n.id)).toEqual(['a', 'b']);
+    });
+
+    it('removes a nested block and keeps other references', () => {
+        const before = tree();
+        const after = omitBlocks(before, ['c']);
+        expect(after[2].children).toHaveLength(0);
+        expect(after[0]).toBe(before[0]);
     });
 });
