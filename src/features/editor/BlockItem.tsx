@@ -24,7 +24,7 @@ export const BlockItem = memo(function BlockItem({ node, api, depth }: BlockProp
     return (
         <div data-block-id={node.id} style={{ display: 'flex', gap: 4, margin: '4px 0', alignItems: 'flex-start' }}>
             {!api.readOnly && (
-                <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+                <div className="gutter" style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
                     <DragHandle id={node.id} />
                     <AddBlockButton onPick={(type) => api.addBlock(type, node.parent_id, node.id)} />
                     <button onClick={() => api.removeBlock(node.id)} aria-label="ลบ Block">🗑</button>

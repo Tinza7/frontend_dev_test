@@ -28,7 +28,7 @@ export function LoginPage() {
     const notActive = mutation.error instanceof ApiError && mutation.error.status === 403;
 
     return (
-        <main style={{ maxWidth: 360, margin: '4rem auto' }}>
+        <main className="auth">
             <h1>เข้าสู่ระบบ</h1>
             <form onSubmit={handleSubmit}>
                 <Field label="Email" type="email" value={email} onChange={setEmail} />

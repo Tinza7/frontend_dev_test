@@ -20,10 +20,9 @@ interface Props {
 }
 
 export function SaveStatusBar({ status, errorMessage, conflicts, onRetry, onResolve }: Props) {
-    const bad = status === 'error' || status === 'conflict';
     return (
         <div aria-live="polite" style={{ minHeight: 24, margin: '8px 0' }}>
-            <small style={{ color: bad ? 'crimson' : 'gray' }}>{LABEL[status]}</small>
+            <small className={`save-status ${status}`}>{LABEL[status]}</small>
             {status === 'error' && (
                 <>
                     {' '}

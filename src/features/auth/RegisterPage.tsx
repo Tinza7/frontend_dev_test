@@ -31,7 +31,7 @@ export function RegisterPage() {
 
     if (register.isSuccess) {
         return (
-            <main style={{ maxWidth: 360, margin: '4rem auto' }}>
+            <main className="auth">
                 <h1>สมัครสมาชิกสำเร็จ</h1>
                 <p>{register.data.message}</p>
                 <Link to="/login">ไปหน้าเข้าสู่ระบบ</Link>
@@ -42,7 +42,7 @@ export function RegisterPage() {
     const hasFieldError = Object.keys(errors).length > 0;
 
     return (
-        <main style={{ maxWidth: 360, margin: '4rem auto' }}>
+        <main className="auth">
             <h1>สมัครสมาชิก</h1>
             <form onSubmit={handleSubmit} noValidate>
                 <Field label="Username" value={form.username} onChange={update('username')} error={errors.username} />

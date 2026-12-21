@@ -41,7 +41,7 @@ export function PageItem({ page }: { page: PageSummary }) {
     const error = update.error ?? remove.error;
 
     return (
-        <li style={{ padding: '12px 0', borderBottom: '1px solid #ddd' }}>
+        <li className="card">
             {renaming ? (
                 <form onSubmit={saveTitle} style={{ display: 'inline' }}>
                     <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -54,7 +54,7 @@ export function PageItem({ page }: { page: PageSummary }) {
             <small> โดย {page.owner_name} · {ROLE_LABEL[page.user_role]}</small>
             {page.is_published && <> · <a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">เผยแพร่แล้ว</a></>}
 
-            <div style={{ marginTop: 6 }}>
+            <div style={{ marginTop: 8 }}>
                 {canEdit(user, page) && <button onClick={startRename}>เปลี่ยนชื่อ</button>}
                 {canPublish(user, page) && (
                     <label>

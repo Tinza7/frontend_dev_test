@@ -32,7 +32,7 @@ export function UserRow({ user, isSelf }: { user: PublicUser; isSelf: boolean })
     const error = update.error ?? remove.error;
 
     return (
-        <li style={{ padding: '12px 0', borderBottom: '1px solid #ddd' }}>
+        <li className="card">
             {editing ? (
                 <form onSubmit={handleSave} noValidate>
                     <Field label="Username" value={form.username} error={errors.username}
@@ -48,7 +48,7 @@ export function UserRow({ user, isSelf }: { user: PublicUser; isSelf: boolean })
                     <span style={{ color: user.isActive ? 'green' : 'darkorange' }}>
                         {user.isActive ? 'Active' : 'รออนุมัติ'}
                     </span>
-                    <div style={{ marginTop: 6 }}>
+                    <div style={{ marginTop: 8 }}>
                         <button
                             disabled={update.isPending || isSelf}
                             onClick={() => update.mutate({ id: user.id, isActive: !user.isActive })}
