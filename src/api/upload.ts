@@ -1,4 +1,4 @@
-import { getStoredSession } from './client';
+import { getStoredSession, handleUnauthorized } from './client';
 
 interface UploadResult {
     url: string;
@@ -21,7 +21,12 @@ export function uploadImage(file: File, onProgress: (percent: number) => void): 
                 onProgress(100);
                 resolve(JSON.parse(xhr.responseText));
             } else {
-                reject(new Error(`อัปโหลดไม่สำเร็จ (${xhr.status})`));
+                if (xhr.status === 401) handleUnauthorized(); // session หมดอายุ → กลับหน้า Login เหมือน API อื่น
+                let message = `อัปโหลดไม่สำเร็จ (${xhr.status})`;
+                try {
+                    message = JSON.parse(xhr.responseText).message ?? message; // ใช้ข้อความจาก API
+                } catch { /* ใช้ข้อความเริ่มต้น */ }
+                reject(new Error(message));
             }
         };
         xhr.onerror = () => reject(new Error('อัปโหลดไม่สำเร็จ'));

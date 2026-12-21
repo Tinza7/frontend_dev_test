@@ -37,7 +37,7 @@ export function saveStoredSession(session: AuthSession | null): void {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
-function handleUnauthorized(): void {
+export function handleUnauthorized(): void {
   saveStoredSession(null);
   if (unauthorizedHandler) {
     unauthorizedHandler();

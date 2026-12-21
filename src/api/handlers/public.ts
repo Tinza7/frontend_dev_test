@@ -15,8 +15,10 @@ export const publicHandlers = [
       db.blocks.filter((b) => b.page_id === page.id),
       db.users
     );
+    // ตัด shares / owner_id ออก ไม่เปิดเผยรายชื่อผู้ที่ถูกแชร์ให้คนที่ไม่ได้ login
+    const { shares: _shares, owner_id: _owner, ...publicPage } = toPageSummary(page, db, null);
     return HttpResponse.json({
-      page: toPageSummary(page, db, null),
+      page: publicPage,
       blocks: buildBlockTree(pageBlocks),
     });
   }),

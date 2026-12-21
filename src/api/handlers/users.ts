@@ -4,6 +4,8 @@ import { canManageUsers } from '../../lib/permissions';
 import { readDb, writeDb } from '../db';
 import { requireAuth, simulateLatency, toPublicUser } from '../helpers';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const usersHandlers = [
   http.get('/api/users', async ({ request }) => {
     await simulateLatency();
@@ -37,6 +39,18 @@ export const usersHandlers = [
       role?: Role;
       isActive?: boolean;
     };
+
+    const bad = (message: string) => HttpResponse.json({ message }, { status: 422 });
+    if (body.username !== undefined) {
+      const name = body.username.trim();
+      if (name.length < 4 || name.length > 20) return bad('Username ต้องมีความยาว 4–20 ตัวอักษร');
+    }
+    if (body.email !== undefined && !EMAIL_REGEX.test(body.email.trim())) return bad('รูปแบบ Email ไม่ถูกต้อง');
+    if (body.role !== undefined && body.role !== 'super_admin' && body.role !== 'general') return bad('Role ไม่ถูกต้อง');
+    // กันแอดมินล็อกตัวเองออกจากระบบ / ลดสิทธิ์ตัวเองจนไม่เหลือใครจัดการได้
+    if (user.id === auth.user.id && (body.isActive === false || (body.role !== undefined && body.role !== user.role))) {
+      return HttpResponse.json({ message: 'ไม่สามารถปิดการใช้งานหรือเปลี่ยน Role ของบัญชีตัวเองได้' }, { status: 400 });
+    }
 
     if (body.username !== undefined) user.username = body.username.trim();
     if (body.email !== undefined) {

@@ -25,7 +25,7 @@
     npm test             # watch mode
     npm run typecheck
 
-เทสครอบคลุม: ฟังก์ชันจัดการ tree (`src/lib/tree.test.ts`) และ Mock API (`src/api/api.test.ts`)
+เทสครอบคลุม: ฟังก์ชันจัดการ tree, Mock API (รวมการตรวจสิทธิ์/ข้อมูล), Editor component, autosave (debounce / retry / 409), Undo-Redo history และ performance ที่ 300 block
 
 ## Tech Stack
 React 18 + TypeScript + Vite, react-router-dom, TanStack Query, dnd-kit (ลากวางเท่านั้น ไม่ใช้ Block Editor สำเร็จรูป), MSW (Mock API), Vitest
